@@ -1,0 +1,41 @@
+name: Check revised EIP-8141 receipt proof
+on:
+  push:
+    branches: [codex/check-eip8141-receipts-v2]
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Fetch reviewed inputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          fetch_commit() {
+            git init -q "$2"
+            git -C "$2" fetch -q --depth=1 "https://github.com/$1.git" "$3"
+            git -C "$2" checkout -q --detach FETCH_HEAD
+            test "$(git -C "$2" rev-parse HEAD)" = "$3"
+          }
+          fetch_commit Perf89/pq-evm-blueprints candidate ad522c63aed2ad6cf1529554bddd141f66fc6543
+          fetch_commit MuncleUscles/pq-evm-blueprints config daefb91a8ad23426b57944de461fa48b3ba2923f
+          fetch_commit MuncleUscles/pnp.fun protocol 49f86ababf7b9a7beaca768d4cc9f63e6472de6a
+          echo 'd08ced9c8cc4761be9d44f6ab9982a3ea26215ebfdafb89cef01f4b9c4d80c47  candidate/research/artifacts/eip8141-sparse-receipt-reconstruction-v2.json' | sha256sum --check
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22.22.0'
+      - name: Check the submission with the Blueprints verifier
+        shell: bash
+        env:
+          FULL_LEAN_V7_IMAGE: ghcr.io/muncleuscles/open-math-full-lean-v7@sha256:ad058a60f04bc578a3703cd623e110478786d696c7fe480a7fca23871ae12b52
+        run: |
+          set -euo pipefail
+          test "$RUNNER_ENVIRONMENT" = github-hosted
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          npm --prefix protocol ci --ignore-scripts
+          export OPEN_MATH_PROBLEM_DIR="$PWD/config" OPEN_MATH_VERIFIER_DIR="$PWD/protocol"
+          bash protocol/github/build-full-lean-v7.sh
+          export TRUSTED_LEAN_IMAGE="$FULL_LEAN_V7_IMAGE"
+          node protocol/scripts/open-agent.mjs --problem "$OPEN_MATH_PROBLEM_DIR" --worktree "$PWD/candidate" check research/submissions/eip8141-sparse-receipt-reconstruction-v2.json --lean
