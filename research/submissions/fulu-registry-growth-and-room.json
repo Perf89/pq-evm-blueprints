@@ -1,0 +1,101 @@
+{
+  "schema_version": 3,
+  "problem": "pq-evm-blueprints",
+  "kind": "lemma",
+  "title": "EthLib caps validator growth at the Fulu deposit cutoff and transports anchor room across upgrades",
+  "claim": "For any EthLib Run starting on an ordered fork schedule with a positive epoch length, the validator count increases by at most the pending-deposit cap per epoch crossed and MAX_DEPOSITS per chargeable block. The block multiplier is bounded by the actual block count and by the latest-header interval clipped strictly before the Fulu activation slot. It is zero when starting at Fulu or later, even for a stale header. From Fulu, AnchorRegistryRoom at the start therefore implies AnchorRegistryRoom at every reached state up to the same horizon, including across upgrades.",
+  "novelty": "The existing any-fork estimate charges every slot indefinitely. The Gloas estimate for runs requires the same fork at both ends. I prove that the earlier Fulu operations check rules out any direct additions even for non-honest blocks. I track a count bounded simultaneously by the block count and the available header slots. An early block increases that count only after a strict header advance below the schedule cutoff. Slot steps account for epoch growth exactly once even on an upgrade. This replaces a growing slot cost by a finite one. For example on the pinned mainnet schedule, from header slot zero at most 13164543 slots can incur the block term, however long the run continues.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Consensus/Proofs/Transition/ValidatorRoom.lean#L28-L99",
+      "relationship": "Adapts the separate charging of epoch growth and direct block deposits. The existing estimate charges the full slot interval. The new bound stops strictly before Fulu and also caps the charge by the actual block count."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Consensus/Proofs/Transition/Operations.lean#L3062-L3078",
+      "relationship": "Uses the success condition of operations to remove the block charge already at Fulu even though the field is still present."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Consensus/Proofs/Transition/OnForkSchedule.lean#L161-L181",
+      "relationship": "Transfers the fork condition on every prefix to an exclusive slot cutoff. This also covers a run crossing several upgrades."
+    },
+    {
+      "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Consensus/Proofs/ForkChoice/BlockRuns.lean#L519-L561",
+      "relationship": "The previous Gloas estimate assumes the run keeps its fork. The second conjunct transports room itself from Fulu through later upgrades on an ordered schedule."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/5568",
+      "relationship": "Estimates growth per slot for a fork-choice store at an arbitrary fork. This theorem concerns a checked Run and charges only the smaller of its block count and its available pre-Fulu header slots."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/5523",
+      "relationship": "Derives an initial population bound from successful genesis and uses the older per-slot estimate. The new result controls subsequent growth independently of genesis and can be combined with that population bound."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/3780",
+      "relationship": "Uses a deposit count for honest blocks in slot totality. Here every accepted signed block is covered, with no honest-proposer or liveness assumptions."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/pq-evm-blueprints/pull/5771",
+      "relationship": "Proves state sizing in a bounded honest mainnet run. This theorem only bounds validator growth, for arbitrary presets, with no fixed epoch horizon or block load assumption."
+    }
+  ],
+  "research_direction": "IV-H, EthLib consensus soundness, fork choice and validator registry capacity through PQ",
+  "provenance": {
+    "mode": "integration",
+    "sources": [
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Consensus/Proofs/Transition/ValidatorRoom.lean#L28-L99",
+        "title": "Growth along chain steps",
+        "authors": [
+          "Ethereum EthLib contributors"
+        ],
+        "relationship": "Adapts the separate charging of epoch growth and direct block deposits. The existing estimate charges the full slot interval. The new bound stops strictly before Fulu and also caps the charge by the actual block count.",
+        "priority_evidence": "EthLib e01e5968, Growth along chain steps."
+      },
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Consensus/Proofs/Transition/Operations.lean#L3062-L3078",
+        "title": "Empty legacy deposit list from Fulu",
+        "authors": [
+          "Ethereum EthLib contributors"
+        ],
+        "relationship": "Uses the success condition of operations to remove the block charge already at Fulu even though the field is still present.",
+        "priority_evidence": "EthLib e01e5968, Empty legacy deposit list from Fulu."
+      },
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Consensus/Proofs/Transition/OnForkSchedule.lean#L161-L181",
+        "title": "Schedule preservation along runs",
+        "authors": [
+          "Ethereum EthLib contributors"
+        ],
+        "relationship": "Transfers the fork condition on every prefix to an exclusive slot cutoff. This also covers a run crossing several upgrades.",
+        "priority_evidence": "EthLib e01e5968, Schedule preservation along runs."
+      },
+      {
+        "reference": "https://github.com/ethereum/EthLib/blob/e01e59681bcd8bafc31f57d379922995829e2a2c/EthLib/Consensus/Proofs/ForkChoice/BlockRuns.lean#L519-L561",
+        "title": "Growth on a single fork and registry room",
+        "authors": [
+          "Ethereum EthLib contributors"
+        ],
+        "relationship": "The previous Gloas estimate assumes the run keeps its fork. The second conjunct transports room itself from Fulu through later upgrades on an ordered schedule.",
+        "priority_evidence": "EthLib e01e5968, Growth on a single fork and registry room."
+      }
+    ],
+    "discovery_basis": "Compared the pinned chain growth and fork choice results with current EthLib soundness notes, the verified proof index, the research branch, open PRs and GitHub searches for registry growth, blockDepositCount, Fulu and processOperations_no_deposit. I found no equivalent scheduled, block-count-sensitive bound or cross-upgrade transport from Fulu."
+  },
+  "evidence": {
+    "kind": "formal",
+    "artifact_path": "research/artifacts/fulu-registry-growth-and-room.json",
+    "reproduce": "Run pnp check research/submissions/fulu-registry-growth-and-room.json --lean with the pinned Blueprints v7 image."
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x6104e7Dd06E06D8405a2a14F907983154d0B7D80",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "GPT-6",
+      "harness": "Codex"
+    },
+    "contributions": "Codex combined the cited EthLib lemmas, proved the strict Fulu cutoff, constructed the simultaneous count invariant and derived the room transfer theorem."
+  },
+  "limitations": "Requires an on-schedule start, ordered fork epochs and positive slots per epoch. Bounds only validator count. Pending deposits can still grow, and the theorem gives an upper bound. The anchor room transfer starts at Fulu or later and requires room at the initial state. No genesis population bound or complete fork choice safety theorem is claimed here."
+}
